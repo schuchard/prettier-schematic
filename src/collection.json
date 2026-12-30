@@ -1,20 +1,16 @@
 {
   "$schema": "../node_modules/@angular-devkit/schematics/collection-schema.json",
   "schematics": {
-    "prettier": {
-      "description": "AddsPrettier to the application.",
-      "factory": "./prettier/index",
-      "schema": "./prettier/schema.json"
-    },
     "add": {
-      "description": "AddsPrettier to the application.",
-      "factory": "./prettier/index",
+      "aliases": ["prettier", "ng-add"],
+      "description": "Add Prettier and optional staged formatting.",
+      "factory": "../dist/prettier/index",
       "schema": "./prettier/schema.json"
     },
-    "ng-add": {
-      "description": "AddsPrettier to the application.",
-      "factory": "./prettier/index",
-      "schema": "./prettier/schema.json"
+    "init-hooks": {
+      "private": true,
+      "description": "Initialize Husky after installation.",
+      "factory": "../dist/prettier/index#initHooks"
     }
   }
 }

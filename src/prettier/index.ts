@@ -1,184 +1,124 @@
-import {
-  Rule,
-  SchematicContext,
-  Tree,
-  chain,
-  apply,
-  url,
-  template,
-  move,
-  mergeWith,
-} from '@angular-devkit/schematics';
-import { NodePackageInstallTask } from '@angular-devkit/schematics/tasks';
-import { Observable, of } from 'rxjs';
-import { map, concatMap, filter } from 'rxjs/operators';
+import { Rule, SchematicsException, Tree } from '@angular-devkit/schematics';
+import { NodePackageInstallTask, RunSchematicTask } from '@angular-devkit/schematics/tasks';
+import { applyEdits, modify } from 'jsonc-parser';
+import { existsSync, readFileSync } from 'node:fs';
+import { conflict, install } from './install.cjs';
 
-import { PrettierOptions, getDefaultOptions, PrettierSettings } from '../utility/prettier-util';
-import { addPackageJsonDependency, NodeDependencyType } from '../utility/dependencies';
-import {
-  getLatestNodeVersion,
-  NpmRegistryPackage,
-  getFileAsJson,
-  addPropertyToPackageJson,
-} from '../utility/util';
-import { JsonObject } from '@angular-devkit/core';
-
-export default function (options: PrettierOptions): Rule {
-  return (tree: Tree, context: SchematicContext) => {
-    const cliOptions = getDefaultOptions(context, options, new PrettierSettings());
-
-    return chain([
-      addDependencies(cliOptions),
-      addPrettierFiles(cliOptions),
-      installPackages(),
-      modifyTsLint(),
-      updateEditorConfig(cliOptions),
-      addLintStagedConfig(cliOptions),
-      addScripts(cliOptions),
-    ])(tree, context);
-  };
+interface Options {
+  lintStaged: boolean;
+  formatAllAngularFiles: boolean;
+  [key: string]: string | number | boolean;
 }
 
-const prettierCommand = 'prettier --write';
-const tslintConfigPackage = 'tslint-config-prettier';
+type Manifest = {
+  scripts?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+};
 
-function addDependencies(options: PrettierOptions): Rule {
-  return (tree: Tree): Observable<Tree> => {
-    const lintStagedDep = ['lint-staged', 'husky'];
-
-    return of('prettier', 'lint-staged', 'husky', tslintConfigPackage).pipe(
-      filter((pkg) => {
-        if (options.lintStaged === false) {
-          // remove lint-staged deps
-          return !lintStagedDep.some((p) => p === pkg);
-        }
-        return true;
-      }),
-      concatMap((pkg: string) => getLatestNodeVersion(pkg)),
-      map((packageFromRegistry: NpmRegistryPackage) => {
-        const { name, version } = packageFromRegistry;
-
-        addPackageJsonDependency(tree, { type: NodeDependencyType.Dev, name, version });
-
-        return tree;
-      })
-    );
-  };
+function declared(pkg: Manifest, name: string) {
+  return [
+    pkg.dependencies,
+    pkg.devDependencies,
+    pkg.peerDependencies,
+    pkg.optionalDependencies,
+  ].some((section) => Object.hasOwn(section ?? {}, name));
 }
 
-function installPackages(): Rule {
-  return (tree: Tree, context: SchematicContext): Tree => {
-    return context.addTask(new NodePackageInstallTask()) && tree;
-  };
+function hookConflict(tree: Tree, pkg: Manifest) {
+  if (
+    ['prepare', 'preprepare', 'postprepare'].some((key) => Object.hasOwn(pkg.scripts ?? {}, key))
+  ) {
+    return 'A prepare script already exists.';
+  }
+  if (
+    ['husky', 'lint-staged'].some((name) => declared(pkg, name) || Object.hasOwn(pkg, name)) ||
+    tree.root.subdirs.some((name) => name === '.husky' || name === '.githooks') ||
+    tree.root.subfiles.some((name) =>
+      /^(\.husky(rc)?|\.lintstagedrc|lint-staged\.config)(\.|$)/.test(name)
+    )
+  ) {
+    return 'Found existing hook or lint-staged configuration.';
+  }
+  if (!existsSync('angular.json') && !existsSync('.angular.json')) {
+    return 'Run from the Angular workspace root to install Git hooks.';
+  }
+  return conflict(process.cwd());
 }
 
-function addPrettierFiles(prettierOptions: PrettierOptions): Rule {
-  return (tree: Tree, context: SchematicContext) => {
-    const templateSource = apply(url('./files'), [
-      template({
-        ...prettierOptions,
-      }),
-      move('./'),
-    ]);
-
-    return chain([mergeWith(templateSource)])(tree, context);
-  };
-}
-
-function modifyTsLint(): Rule {
-  return (tree: Tree, context: SchematicContext) => {
-    const tslintPath = 'tslint.json';
-    if (tree.exists(tslintPath)) {
-      const tslint = getFileAsJson(tree, tslintPath) as JsonObject;
-
-      if (!tslint) return tree;
-
-      if (Array.isArray(tslint.extends)) {
-        // should be added last https://github.com/prettier/tslint-config-prettier
-        tslint.extends.push(tslintConfigPackage);
-      } else if (typeof tslint.extends === 'string') {
-        tslint.extends = [tslint.extends, tslintConfigPackage];
-      } else {
-        tslint.extends = tslintConfigPackage;
-      }
-
-      tree.overwrite(tslintPath, JSON.stringify(tslint, null, 2));
-    } else {
-      context.logger.info(
-        `unable to locate tslint file at ${tslintPath}, conflicting styles may exists`
+export default function add(options: Options): Rule {
+  return (tree, context) => {
+    const { lintStaged, formatAllAngularFiles, ...settings } = options;
+    const original = tree.readText('package.json');
+    const pkg: Manifest = JSON.parse(original);
+    const indent = original.match(/^([ \t]+)"/m)?.[1] ?? '  ';
+    let content = original;
+    function insert(path: string[], value: unknown) {
+      content = applyEdits(
+        content,
+        modify(content, path, value, {
+          formattingOptions: {
+            insertSpaces: !indent.includes('\t'),
+            tabSize: indent.length,
+            eol: original.includes('\r\n') ? '\r\n' : '\n',
+          },
+        })
       );
     }
 
-    return tree;
-  };
-}
-
-function updateEditorConfig(options: PrettierOptions): Rule {
-  return (tree: Tree, context: SchematicContext) => {
-    const editorConfigPath = '.editorconfig';
-    const rule = 'indent_size';
-
-    if (tree.exists(editorConfigPath)) {
-      // editorconfig exists on host
-      const editorConfigBuffer = tree.read(editorConfigPath);
-
-      if (editorConfigBuffer === null) {
-        // unable to read editorconfig
-        context.logger.info(
-          `Could not modify .editorconfig at ${editorConfigPath}. Update ${rule} to match tabWidth: ${options.tabWidth}.`
-        );
-      } else {
-        // editorconfig parsed, modify
-        const ecBuffer = editorConfigBuffer.toString();
-
-        if (ecBuffer.includes(rule)) {
-          const modifiedEditorConfig = ecBuffer
-            .split('\n')
-            .map((line) => {
-              if (line.includes(rule)) {
-                return `indent_size = ${options.tabWidth}`;
-              } else {
-                return line;
-              }
-            })
-            .join('\n');
-
-          tree.overwrite(editorConfigPath, modifiedEditorConfig);
-        }
-      }
+    const hasConfig =
+      Object.hasOwn(pkg, 'prettier') ||
+      tree.root.subfiles.some((name) => /^(\.prettierrc|prettier\.config)(\.|$)/.test(name));
+    if (!hasConfig) {
+      const overrides = [{ files: '*.html', options: { parser: 'angular' } }];
+      tree.create('.prettierrc.json', JSON.stringify({ ...settings, overrides }, null, 2) + '\n');
+    } else {
+      context.logger.info('Keeping existing Prettier settings.');
     }
-    return tree;
-  };
-}
-
-function addLintStagedConfig(options: PrettierOptions) {
-  return (tree: Tree, context: SchematicContext) => {
-    if (options.lintStaged === true) {
-      addPropertyToPackageJson(tree, context, 'husky', {
-        hooks: { 'pre-commit': 'lint-staged' },
-      });
-
-      addPropertyToPackageJson(tree, context, 'lint-staged', {
-        [`*.{${getFileTypes(options.formatAllAngularFiles)}}`]: [prettierCommand],
-      });
+    if (!tree.exists('.prettierignore')) {
+      tree.create(
+        '.prettierignore',
+        'dist/\n.angular/\ncoverage/\npackage-lock.json\npnpm-lock.yaml\nyarn.lock\n'
+      );
     }
-    return tree;
+
+    const pattern = formatAllAngularFiles
+      ? '*.{js,json,css,scss,less,md,ts,tsx,html}'
+      : '*.{ts,tsx}';
+    if (!Object.hasOwn(pkg.scripts ?? {}, 'prettier')) {
+      insert(['scripts', 'prettier'], `prettier --write "**/${pattern}"`);
+    }
+
+    const needsPrettier = !declared(pkg, 'prettier');
+    if (needsPrettier) insert(['devDependencies', 'prettier'], '^3.10.3');
+
+    const reason = lintStaged && hookConflict(tree, pkg);
+    if (reason) context.logger.warn(`Skipping staged formatting. ${reason}`);
+    const setup = lintStaged && !reason;
+    if (setup) {
+      insert(['devDependencies', 'husky'], '^9.1.7');
+      insert(['devDependencies', 'lint-staged'], '^17.7.1');
+      insert(['scripts', 'prepare'], 'node .husky/install.cjs');
+      insert(['lint-staged'], { [pattern]: 'prettier --write' });
+      tree.create('.husky/pre-commit', 'lint-staged\n');
+      tree.create('.husky/install.cjs', readFileSync(require.resolve('./install.cjs')));
+    }
+
+    if (content !== original) tree.overwrite('package.json', content);
+    if (needsPrettier || setup) {
+      const task = context.addTask(new NodePackageInstallTask());
+      // The CLI skips lifecycle scripts. Run only our installer after packages are available.
+      if (setup) context.addTask(new RunSchematicTask('init-hooks', {}), [task]);
+    }
   };
 }
 
-function addScripts(options: PrettierOptions) {
-  return (tree: Tree, context: SchematicContext) => {
-    addPropertyToPackageJson(tree, context, 'scripts', {
-      // run against all typescript files
-      // prettier-ignore
-      prettier: `${prettierCommand} \"**/*.{${getFileTypes(options.formatAllAngularFiles)}}\"`,
-    });
-    return tree;
+export function initHooks(): Rule {
+  return (tree) => {
+    if (!tree.exists('.husky/install.cjs'))
+      throw new SchematicsException('Missing Husky installer.');
+    install(process.cwd());
   };
-}
-
-function getFileTypes(allAngularFiles: boolean) {
-  // https://prettier.io/docs/en/options.html#parser
-  // https://prettier.io/blog/2018/11/07/1.15.0.html#automatic-parser-inference
-  return allAngularFiles ? 'js,json,css,scss,less,md,ts,html,component.html' : 'ts,tsx';
 }
