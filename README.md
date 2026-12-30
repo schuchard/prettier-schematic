@@ -17,8 +17,9 @@ The npm download badge above updates automatically. Downloads are package reques
 | --------- | --------------- | ------------------------------------ | ---------------------- |
 | 6.x       | 21.x            | 22.22.3+ in 22.x or 24.15.0+ in 24.x | npm                    |
 | 6.x       | 22.x            | 22.22.3+ in 22.x or 24.15.0+ in 24.x | npm                    |
+| 6.0.1+    | 22.x            | 26.x                                 | npm                    |
 
-These Node versions work with both [Angular releases](https://angular.dev/reference/versions) and lint-staged 17. Use the TypeScript version your Angular CLI requires. For Angular 20 or earlier, upgrade Angular first. If you must keep an existing 5.1.0 installation, pin it and review your hooks manually. That version is unsupported and has a [known Husky issue](https://github.com/schuchard/prettier-schematic/issues/73).
+For Node 26, use Angular 22 and schematic 6.0.1 or later. [Angular 21 does not list Node 26 as supported](https://angular.dev/reference/versions). Use the TypeScript version your Angular CLI requires. For Angular 20 or earlier, upgrade Angular first. If you must keep an existing 5.1.0 installation, pin it and review your hooks manually. That version is unsupported and has a [known Husky issue](https://github.com/schuchard/prettier-schematic/issues/73).
 
 ## Install
 

@@ -1,6 +1,6 @@
 {
   "name": "@schuchard/prettier",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "description": "Add Prettier and optional staged formatting to Angular workspaces",
   "keywords": [
     "prettier",
@@ -30,7 +30,7 @@
     "CHANGELOG.md"
   ],
   "engines": {
-    "node": "^22.22.3 || ^24.15.0"
+    "node": "^22.22.3 || ^24.15.0 || ^26.0.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
