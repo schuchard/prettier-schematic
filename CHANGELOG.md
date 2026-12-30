@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.0.1
+
+Add Node 26 to the package engine range for Angular 22. This prevents npm from choosing 5.1.0 on Node 26 when installing without a version. The generated files and hook behavior are unchanged.
+
 ## 6.0.0
 
 This major release targets Angular CLI 21 and 22 on Node 22.22.3+ within 22.x or 24.15.0+ within 24.x. Older Angular and Node versions are outside this support range. See the [migration steps](https://github.com/schuchard/prettier-schematic#migrate-from-510) before upgrading.
