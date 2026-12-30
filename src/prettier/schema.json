@@ -1,92 +1,32 @@
 {
-  "$schema": "http://json-schema.org/schema",
+  "$schema": "http://json-schema.org/draft-07/schema",
   "$id": "SchuchardSchematicsPrettier",
-  "title": "Angular Prettier Options Schema",
+  "title": "Angular Prettier options",
   "type": "object",
   "properties": {
-    "printWidth": {
-      "enum": [80, 100, 120, 140],
-      "description": "Specify the line length that the printer will wrap on.",
-      "default": 80,
-      "x-prompt": "Specify the line length that the printer will wrap on (default: 80)"
-    },
-    "tabWidth": {
-      "enum": [2, 4],
-      "description": "Specify the number of spaces per indentation-level.",
-      "default": 2,
-      "x-prompt": "Specify the number of spaces per indentation-level"
-    },
-    "useTabs": {
-      "type": "boolean",
-      "description": "Indent lines with tabs instead of spaces.",
-      "default": false
-    },
-    "semi": {
-      "type": "boolean",
-      "description": "Print semicolons at the ends of statements.",
-      "default": true,
-      "x-prompt": "Print semicolons at the ends of statements?"
-    },
-    "singleQuote": {
-      "type": "boolean",
-      "description": "Use single quotes instead of double quotes.",
-      "default": false,
-      "x-prompt": "Use single quotes instead of double quotes?"
-    },
-    "trailingComma": {
-      "enum": ["none", "es5", "all"],
-      "description": "Print trailing commas wherever possible when multi-line. (A single-line array, for example, never gets trailing commas.)",
-      "default": "none",
-      "x-prompt": "Print trailing commas wherever possible when multi-line? (default: none)"
-    },
-    "bracketSpacing": {
-      "type": "boolean",
-      "description": "Print spaces between brackets in object literals.",
-      "default": true
-    },
-    "jsxBracketSameLine": {
-      "type": "boolean",
-      "description": "Put the > of a multi-line JSX element at the end of the last line instead of being alone on the next line (does not apply to self closing elements).",
-      "default": false
-    },
-    "arrowParens": {
-      "type": "string",
-      "description": "Include parentheses around a sole arrow function parameter.",
-      "default": "avoid"
-    },
-    "rangeStart": {
-      "type": "number",
-      "description": "Format only a segment of a file.",
-      "default": 0
-    },
-    "requirePragma": {
-      "type": "boolean",
-      "description": "Prettier can restrict itself to only format files that contain a special comment, called a pragma, at the top of the file. This is very useful when gradually transitioning large, unformatted codebases to prettier.",
-      "default": false
-    },
-    "insertPragma": {
-      "type": "boolean",
-      "description": "Prettier can insert a special @format marker at the top of files specifying that the file has been formatted with prettier. This works well when used in tandem with the --require-pragma option.",
-      "default": false
-    },
-    "proseWrap": {
-      "type": "string",
-      "description": "By default, Prettier will wrap markdown text as-is since some services use a linebreak-sensitive renderer, e.g. GitHub comment and BitBucket. In some cases you may want to rely on editor/viewer soft wrapping instead, so this option allows you to opt out with \"never\".",
-      "default": "preserve"
-    },
     "lintStaged": {
       "type": "boolean",
-      "description": "Run Prettier against staged git files.",
+      "description": "Configure Husky and lint-staged if no hooks are configured.",
       "default": true,
-      "x-prompt": "Add lint-staged for running Prettier against staged files?"
+      "x-prompt": "Format staged files before commit?"
     },
     "formatAllAngularFiles": {
       "type": "boolean",
-      "description": "Format all Angular Files",
-      "default": true,
-      "x-prompt": "Format all Angular Files {js,json,css,scss,less,md,ts,html,component.html} > Yes! :)"
-    }
+      "description": "Include JavaScript, markup, styles, Markdown and JSON as well as TypeScript.",
+      "default": true
+    },
+    "printWidth": { "type": "number", "minimum": 1, "multipleOf": 1 },
+    "tabWidth": { "type": "number", "minimum": 1, "multipleOf": 1 },
+    "useTabs": { "type": "boolean" },
+    "semi": { "type": "boolean" },
+    "singleQuote": { "type": "boolean" },
+    "trailingComma": { "type": "string", "enum": ["none", "es5", "all"] },
+    "bracketSpacing": { "type": "boolean" },
+    "bracketSameLine": { "type": "boolean" },
+    "arrowParens": { "type": "string", "enum": ["avoid", "always"] },
+    "requirePragma": { "type": "boolean" },
+    "insertPragma": { "type": "boolean" },
+    "proseWrap": { "type": "string", "enum": ["preserve", "always", "never"] }
   },
-  "required": [],
   "additionalProperties": false
 }

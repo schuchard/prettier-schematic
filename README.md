@@ -1,11 +1,9 @@
 # Angular Prettier schematic
 
-A Schematic that adds prettier and a pre-commit hook for formatting staged files.
+Add a manual Prettier command and an optional Git pre-commit hook to an Angular workspace.
 
-[![CircleCI](https://circleci.com/gh/schuchard/prettier-schematic.svg?style=svg)](https://circleci.com/gh/schuchard/prettier-schematic)
 [![npm](https://img.shields.io/npm/v/@schuchard/prettier.svg)](https://www.npmjs.com/package/@schuchard/prettier)
 [![npm downloads](https://img.shields.io/npm/dm/@schuchard/prettier?label=downloads%2Fmonth)](https://www.npmjs.com/package/@schuchard/prettier)
-[![Commitizen friendly](https://img.shields.io/badge/commitizen-friendly-brightgreen.svg)](http://commitizen.github.io/cz-cli/)
 
 ## Ecosystem adoption
 
@@ -13,156 +11,63 @@ The [GitHub dependency graph](https://github.com/schuchard/prettier-schematic/ne
 
 The npm download badge above updates automatically. Downloads are package requests, not unique users.
 
-## Usage 🚀
+## Compatibility
 
-Run in an Angular CLI project
+| Schematic | Angular and CLI | Node.js                              | Package manager tested |
+| --------- | --------------- | ------------------------------------ | ---------------------- |
+| 6.x       | 21.x            | 22.22.3+ in 22.x or 24.15.0+ in 24.x | npm                    |
+| 6.x       | 22.x            | 22.22.3+ in 22.x or 24.15.0+ in 24.x | npm                    |
 
-```bash
-ng add @schuchard/prettier
+These Node versions work with both [Angular releases](https://angular.dev/reference/versions) and lint-staged 17. Use the TypeScript version your Angular CLI requires. For Angular 20 or earlier, upgrade Angular first. If you must keep an existing 5.1.0 installation, pin it and review your hooks manually. That version is unsupported and has a [known Husky issue](https://github.com/schuchard/prettier-schematic/issues/73).
+
+## Install
+
+Run from the Angular workspace root. For automatic hooks, this must also be the root of a regular Git checkout. Review the changes before you commit.
+
+```sh
+ng add @schuchard/prettier@6
 ```
 
-Then you're done. Continue your normal workflow of `git add, commit, push` or a similar workflow with your IDE/editor.
+To skip hooks and their dependencies, use this command instead.
 
-You can optionally install globally:
-
-```shell
-npm install -g @schuchard/prettier
+```sh
+ng add @schuchard/prettier@6 --lint-staged=false
 ```
 
-then in an Angular CLI project:
+To run the schematic again after installation, use `ng generate @schuchard/prettier:add`. Use `--dry-run` to preview the changes. An opt-out leaves existing hooks in place.
 
-```shell
-ng g @schuchard/prettier:add
+## What changes
+
+- Adds Prettier 3 as a development dependency if no dependency section declares Prettier. Keeps your existing version, even if it is older.
+- Keeps root Prettier files, the `prettier` field in `package.json`, `.prettierignore`, `.editorconfig` and TSLint settings. If needed, creates `.prettierrc.json` with an Angular HTML override and a separate ignore file for build output and lockfiles.
+- Adds `npm run prettier` if that script is free. It writes JS, JSON, CSS, SCSS, Less, Markdown, TS, TSX and HTML files. Installation does not reformat application files.
+- With hooks enabled, adds Husky 9, lint-staged 17, a `lint-staged` mapping, a guarded `prepare` script, `.husky/install.cjs` and `.husky/pre-commit`. Commit both files and the updated manifest and lockfile. Keep the generated `.husky/_` directory local.
+- Skips the whole hook setup if it finds a prepare script, Husky or lint-staged dependency or configuration, existing Git hooks, or a custom hook path. It also skips automatic setup in linked worktrees and nested workspaces. The CLI reports the reason. To use an existing hook, integrate the formatter into your team's hook and lint-staged rules manually.
+
+The installer uses the local Husky package. After a normal `npm ci`, it restores the hook in a new clone. If install scripts are disabled, run `npm run prepare` after reviewing the generated script. Set `HUSKY=0` to skip activation in CI. To check activation, run `git config --get core.hooksPath`. A generated setup uses `.husky/_`.
+
+## Options
+
+Use `--format-all-angular-files=false` for TS and TSX only. This affects newly generated scripts and mappings. It does not replace existing ones.
+
+Formatter flags only apply when creating a config. Angular CLI projects often include a config already. Edit that file to change its rules. Without explicit flags, Prettier uses its defaults and applicable EditorConfig settings.
+
+```sh
+ng generate @schuchard/prettier:add --print-width=100 --tab-width=2 --single-quote --trailing-comma=es5
 ```
 
-## How does Prettier work with Angular
+See the [option schema](src/prettier/schema.json) for other flags.
 
-### Automatically against staged files
+### Organizing imports
 
-By default [lint-staged](https://github.com/okonet/lint-staged) is [configured](https://prettier.io/docs/en/precommit.html#option-1-lint-staged-https-githubcom-okonet-lint-staged) along with a pre-commit hook. This will run Prettier against all new files as they are committed according to the settings defined in `prettier.config.json`. Generally speaking, your workflow should remain unchanged - `git add, commit, push`
+[Issue #51](https://github.com/schuchard/prettier-schematic/issues/51) stays opt-in outside the schematic. The [organize-imports plugin](https://github.com/simonhaenisch/prettier-plugin-organize-imports) can remove unused imports. Prettier 3 requires explicit plugin registration. If your team wants this behavior, install the plugin and add its name to your existing `plugins` list. Set `organizeImportsSkipDestructiveCodeActions` to `true` to keep unused imports. Check for conflicts with ESLint first.
 
-![lint-staged-example](docs/prettier-vsc-term-600.gif)
+## Migrate from 5.1.0
 
-#### Disabling lint-staged install
+1. Upgrade Angular and Node.js to a supported pair. Start with a clean Git status. Save the current hook commands, Prettier options and dependency versions.
+2. Review Prettier 3 changes, especially trailing commas and plugin loading. Upgrade existing formatter dependencies yourself. Replace `jsxBracketSameLine` with `bracketSameLine`. The schematic no longer sets range options or installs `tslint-config-prettier`.
+3. If you use Husky 4, review the [Husky migration guide](https://typicode.github.io/husky/migrate-from-v4.html). Move each command to its corresponding hook file. A legacy `husky.hooks` field cannot activate Husky 9. To let the schematic create a fresh setup, first retire **only** the old generated hook dependencies and settings after you account for all custom commands. Otherwise keep your hook setup and use `--lint-staged=false`.
+4. Run `npm install -D @schuchard/prettier@6`, then `ng generate @schuchard/prettier:add` with your chosen flags. Review the diff. Existing scripts and the old config stay in place.
+5. Test on a branch. Stage an unformatted SCSS file and commit it. Inspect the committed file with `git show HEAD:path/to/file.scss`. Expect formatted CSS and a final newline when staged formatting is enabled. Test a clean install before rolling out to the team.
 
-lint-stage and the precommit hook can be disabled with the following
-
-```shell
-ng g @schuchard/prettier:add --lintStaged=false
-```
-
-### Manually
-
-While lint-staged only runs prettier against staged files, you can manually run Prettier against **ALL** [targeted](#Angular-formatting) files with the script added to the `package.json`
-
-`npm run prettier`
-
-## Angular formatting
-
-Beginning with [1.15](https://prettier.io/blog/2018/11/07/1.15.0.html#html-vue-angular), Prettier supports formatting HTML and Angular files.
-
-### Format all Angular Files - `{js,json,css,md,ts,html,component.html}`
-
-![format-angular-files](docs/prettier-ng-sm.png)
-
-### Format only Typescript files
-
-Previous versions of this schematic only formatted Typescript files. That functionality is still available and is configured in the CLI prompts or via the `--formatAllAngularFiles=false` if desired. The default is `true`.
-
-![format-typescript-files](docs/prettier-ts-sm.png)
-
-## Default Prettier options
-
-### Angular 7
-
-This schematic takes advantage of CLI [prompts](https://github.com/angular/angular-cli/blob/fb4e8187824fe66e50b42c16f95458e82b4787a8/docs/specifications/schematic-prompts.md) for configuring Prettier options. If you're unsure of a setting, press enter to select the default. You can skip a prompt by passing any of the options when call the schematic.
-
-`ng g @schuchard/prettier:add --printWidth=100`
-
-![schematic-cli](docs/prettier-cli-sm.png)
-
-### < Angular 7
-
-Without any CLI arguments the [default](https://prettier.io/docs/en/options.html) Prettier options will be applied. The defaults can be changed in one of two ways:
-
-- modifying the `./prettier.config.js` after the schematic runs
-- passing a flag to the schematic with the desired value for any of the options. For example:
-  - `ng g @schuchard/prettier:add --printWidth=100 --tabWidth=4`
-
-### Example default `prettier.config.js`
-
-```json
-printWidth = 80;
-tabWidth = 2;
-useTabs = false;
-semi = true;
-singleQuote = false;
-trailingComma = "none";
-bracketSpacing = true;
-jsxBracketSameLine = false;
-arrowParens = "avoid";
-rangeStart = 0;
-rangeEnd = Infinity;
-requirePragma = false;
-insertPragma = false;
-proseWrap = "preserve";
-lintStaged = true;
-```
-
-## Contributing
-
-### Getting started
-
-Install dependencies:
-
-```shell
-yarn && cd sandbox && yarn
-```
-
-Test changes to the schematic
-
-```shell
-yarn dev
-```
-
-Test changes to the schematic AND run E2E tests in the sandbox
-
-```shell
-yarn test
-```
-
-Reset the sandbox state after running the schematic locally
-
-```shell
-yarn clean
-```
-
-## Updating the Sandbox
-
-1. remove the `/sandbox` directory
-2. `npm i -g @angular/cli`
-3. `ng new sandbox`
-4. update the `package.json`
-
-```
-"build": "ng build --prod --progress=false",
-"test": "ng test --watch=false",
-```
-
-## Documentation
-
-Unsure how to do something with schematics? Check the Angular [schematics](https://github.com/angular/angular-cli/tree/master/packages/schematics/angular) for inspiration.
-
-Inspiration came from this excellent article by [Aaron Frost](https://medium.com/ngconf/ultimate-prettier-angular-cheatsheet-777c9515f4fb)
-
-## Publishing
-
-- First, ensure you're authenticated with `npm login`.
-
-```shell
-npm run release
-```
-
-## Issues & Requests 📬
-
-Submit an [issue](https://github.com/schuchard/prettier-schematic/issues/new/choose)
+See [changes](CHANGELOG.md), [contributor and release instructions](CONTRIBUTING.md) and [security reporting](SECURITY.md).

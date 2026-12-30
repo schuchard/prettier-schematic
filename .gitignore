@@ -1,10 +1,7 @@
 # Outputs
-src/**/*.js
-src/**/*.js.map
-src/**/*.d.ts
-
-!src/prettier/schema.d.ts
-!src/**/files/**/*.js
+dist/
+*.tgz
+.work/
 
 # IDEs
 .idea/
