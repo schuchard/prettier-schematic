@@ -4,7 +4,14 @@ A Schematic that adds prettier and a pre-commit hook for formatting staged files
 
 [![CircleCI](https://circleci.com/gh/schuchard/prettier-schematic.svg?style=svg)](https://circleci.com/gh/schuchard/prettier-schematic)
 [![npm](https://img.shields.io/npm/v/@schuchard/prettier.svg)](https://www.npmjs.com/package/@schuchard/prettier)
+[![npm downloads](https://img.shields.io/npm/dm/@schuchard/prettier?label=downloads%2Fmonth)](https://www.npmjs.com/package/@schuchard/prettier)
 [![Commitizen friendly](https://img.shields.io/badge/commitizen-friendly-brightgreen.svg)](http://commitizen.github.io/cz-cli/)
+
+## Ecosystem adoption
+
+The [GitHub dependency graph](https://github.com/schuchard/prettier-schematic/network/dependents) lists **367 dependent repositories** and **6 dependent packages** for `@schuchard/prettier` (snapshot: December 29, 2026).
+
+The npm download badge above updates automatically. Downloads are package requests, not unique users.
 
 ## Usage 🚀
 
