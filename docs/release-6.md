@@ -4,7 +4,7 @@ Issue [#108](https://github.com/schuchard/prettier-schematic/issues/108) replace
 
 ## Local release checks
 
-The eight-file archive `schuchard-prettier-6.0.0.tgz` had SHA-256 `467a60fcc6601a0d60c4f69a01f6d4c77648c49c546387c19f06cf2382888dc3`. Both Angular CLI 21.2.34 and 22.3.2 passed the package tests and application builds on Node.js 22.23.2 and 24.24.0. All ten unit tests passed on each Node version. An offline npm publish dry run checked the package layout. It did not verify publishing credentials.
+The eight-file archive `schuchard-prettier-6.0.0.tgz` had SHA-256 `902be57a00a58ff7b3b779fac7ad9a5c82a3e9c5d14d756b8cde7d8766c459fc`. Both Angular CLI 21.2.34 and 22.3.2 passed the package tests and application builds on Node.js 22.23.2 and 24.24.0. All ten unit tests passed on each Node version. An offline npm publish dry run checked the package layout. It did not verify publishing credentials.
 
 ## Regression evidence
 

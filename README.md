@@ -2,6 +2,15 @@
 
 Add a manual Prettier command and an optional Git pre-commit hook to an Angular workspace.
 
+[![npm](https://img.shields.io/npm/v/@schuchard/prettier.svg)](https://www.npmjs.com/package/@schuchard/prettier)
+[![npm downloads](https://img.shields.io/npm/dm/@schuchard/prettier?label=downloads%2Fmonth)](https://www.npmjs.com/package/@schuchard/prettier)
+
+## Ecosystem adoption
+
+The [GitHub dependency graph](https://github.com/schuchard/prettier-schematic/network/dependents) lists **367 dependent repositories** and **6 dependent packages** for `@schuchard/prettier` (snapshot: December 29, 2026).
+
+The npm download badge above updates automatically. Downloads are package requests, not unique users.
+
 ## Compatibility
 
 | Schematic | Angular and CLI | Node.js                              | Package manager tested |
